@@ -33,6 +33,8 @@ DEBUG = os.environ.get("DJANGO_DEBUG", "False").lower() == "true"
 
 ALLOWED_HOSTS = []
 
+LOGIN_URL = '/admin/login/'
+
 
 # Application definition
 
