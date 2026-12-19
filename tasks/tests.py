@@ -1,8 +1,10 @@
+from datetime import date, timedelta
+
+from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
-from django.contrib.auth.models import User
+
 from .models import Task
-from datetime import date, timedelta
 
 
 class TaskManagerTestCase(TestCase):
@@ -35,7 +37,7 @@ class TaskManagerTestCase(TestCase):
         self.assertContains(response, "Task 1")
         self.assertContains(response, "Task 2")
         # Check overdue highlighting
-        self.assertContains(response, "bg-danger-subtle") 
+        self.assertContains(response, "bg-danger-subtle")
 
     def test_dashboard_shows_only_user_tasks(self):
         self.client.login(username="user1", password="pass1")
@@ -45,7 +47,7 @@ class TaskManagerTestCase(TestCase):
 
     def test_task_creation(self):
         self.client.login(username="user1", password="pass1")
-        response = self.client.post(
+        self.client.post(
             reverse("create_task"),
             {
                 "title": "New Task",
@@ -63,7 +65,7 @@ class TaskManagerTestCase(TestCase):
 
     def test_task_edit(self):
         self.client.login(username="user1", password="pass1")
-        response = self.client.post(
+        self.client.post(
             reverse("edit_task", args=[self.task1.id]),
             {
                 "title": "Updated Task 1",
@@ -82,7 +84,7 @@ class TaskManagerTestCase(TestCase):
     def test_edit_other_users_task(self):
         self.client.login(username="user1", password="pass1")
         # Edit task2 which belongs to user2
-        response = self.client.post(
+        self.client.post(
             reverse("edit_task", args=[self.task2.id]),
             {
                 "title": "Edited by user1",
@@ -100,7 +102,7 @@ class TaskManagerTestCase(TestCase):
 
     def test_delete_task(self):
         self.client.login(username="user1", password="pass1")
-        response = self.client.post(reverse("delete_task", args=[self.task1.id]), follow=True)
+        self.client.post(reverse("delete_task", args=[self.task1.id]), follow=True)
         self.assertFalse(Task.objects.filter(id=self.task1.id).exists())
 
     def test_form_validation(self):
@@ -109,7 +111,7 @@ class TaskManagerTestCase(TestCase):
         response = self.client.post(
             reverse("create_task"),
             {
-                "title": "", 
+                "title": "",
                 "description": "No title",
                 "due_date": date.today(),
                 "status": "not_started",
@@ -124,4 +126,34 @@ class TaskManagerTestCase(TestCase):
         response = self.client.get(reverse("task_list"))
         # The overdue task should appear with the correct class
         self.assertContains(response, "bg-danger-subtle")
-        
+
+    def test_done_task_is_not_overdue(self):
+        self.assertTrue(self.task2.is_overdue)
+        self.task2.status = "done"
+        self.assertFalse(self.task2.is_overdue)
+
+
+class AuthenticationTestCase(TestCase):
+    def test_anonymous_user_is_redirected_to_login(self):
+        response = self.client.get(reverse("dashboard"))
+        expected = f"{reverse('login')}?next={reverse('dashboard')}"
+        self.assertRedirects(response, expected)
+
+    def test_signup_login_and_logout(self):
+        credentials = {"username": "newuser", "password": "a-Str0ng-passphrase"}
+        response = self.client.post(
+            reverse("signup"),
+            {
+                "username": credentials["username"],
+                "password1": credentials["password"],
+                "password2": credentials["password"],
+            },
+        )
+        self.assertRedirects(response, reverse("login"))
+
+        response = self.client.post(reverse("login"), credentials)
+        self.assertRedirects(response, reverse("dashboard"))
+
+        response = self.client.post(reverse("logout"))
+        self.assertRedirects(response, reverse("login"))
+        self.assertNotIn("_auth_user_id", self.client.session)

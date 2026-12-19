@@ -1,22 +1,29 @@
-from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse_lazy
+from django.views.generic import CreateView
+
+from .forms import SignUpForm, TaskForm
 from .models import Task
-from .forms import TaskForm
-from datetime import date
+
+
+class SignUpView(CreateView):
+    """
+    Register a new user, then send them to the login page.
+    """
+
+    form_class = SignUpForm
+    template_name = "registration/signup.html"
+    success_url = reverse_lazy("login")
 
 
 @login_required
 def task_list(request):
     """
     Display all tasks ordered by due date.
-    Overdue tasks are marked via 'is_overdue' attribute.
+    Overdue tasks are highlighted.
     """
-    tasks = Task.objects.all().order_by("due_date")
-    today = date.today()
-    for task in tasks:
-        task.is_overdue = (
-            task.due_date and task.due_date < today and task.status != "done"
-        )
+    tasks = Task.objects.select_related("owner").order_by("due_date")
     return render(request, "tasks/task_list.html", {"tasks": tasks})
 
 
@@ -27,11 +34,6 @@ def dashboard(request):
     Overdue tasks are highlighted.
     """
     tasks = Task.objects.filter(owner=request.user).order_by("due_date")
-    today = date.today()
-    for task in tasks:
-        task.is_overdue = (
-            task.due_date and task.due_date < today and task.status != "done"
-        )
     return render(request, "tasks/dashboard.html", {"tasks": tasks})
 
 
@@ -68,7 +70,7 @@ def edit_task(request, task_id):
     else:
         form = TaskForm(instance=task)
 
-    return render(request, "tasks/edit_task.html", {"form": form})
+    return render(request, "tasks/task_form.html", {"form": form})
 
 
 @login_required

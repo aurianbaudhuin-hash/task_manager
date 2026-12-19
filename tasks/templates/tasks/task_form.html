@@ -1,7 +1,7 @@
 {% extends 'tasks/base.html' %}
 
 {% block title %}
-    {% if form.instance.pk %}Create Task{% else %}Create Task{% endif %}
+    {% if form.instance.pk %}Edit Task{% else %}Create Task{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -49,7 +49,7 @@
                     <!-- Owner -->
                     <div class="mb-3">
                         {{ form.owner.errors }}
-                        <label class="form-label" for="{{ form.owner.id_for_label }}">Owner</label>
+                        <label class="form-label text-muted small" for="{{ form.owner.id_for_label }}">Owner</label>
                         {{ form.owner }}
                     </div>
 

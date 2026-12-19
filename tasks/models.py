@@ -1,5 +1,7 @@
-from django.db import models
+from datetime import date
+
 from django.contrib.auth.models import User
+from django.db import models
 
 
 class Task(models.Model):
@@ -29,3 +31,12 @@ class Task(models.Model):
 
     def __str__(self):
         return self.title
+
+    @property
+    def is_overdue(self):
+        """Whether the due date has passed and the task is not done."""
+        return (
+            self.due_date is not None
+            and self.due_date < date.today()
+            and self.status != "done"
+        )
